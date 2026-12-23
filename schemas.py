@@ -5,7 +5,7 @@ from .tasks import STATUSES
 _FILE = {"file": {"type": "string", "description": "Only this file, named as the results list it."}}
 
 TODO_LIST = {
-    "name": "todo_list",
+    "name": "todotxt_list",
     "description": (
         "List the tasks in the user's todo.txt files (the plain-text task list format of todo.sh, Simpletask, "
         "topydo, SwiftoDo, sleek and others): open tasks by priority, then due date; done tasks newest first. "
@@ -35,7 +35,7 @@ TODO_LIST = {
 }
 
 TODO_OVERVIEW = {
-    "name": "todo_overview",
+    "name": "todotxt_overview",
     "description": (
         "An overview of the user's todo.txt files: how many tasks are open and done, how many are overdue or due "
         "soon, open tasks by priority, every project with its open and done tasks and next due date, every context "

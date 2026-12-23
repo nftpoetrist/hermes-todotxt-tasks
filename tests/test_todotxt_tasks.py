@@ -109,16 +109,16 @@ def test_registers_the_declared_tools_only_while_configured(plugin):
     ctx = _Ctx({})
     plugin.register(ctx)
     declared = (ROOT / "plugin.yaml").read_text(encoding="utf-8")
-    assert list(ctx.tools) == ["todo_list", "todo_overview"]
+    assert list(ctx.tools) == ["todotxt_list", "todotxt_overview"]
     assert all(f"  - {name}\n" in declared for name in ctx.tools)
     assert not any(kw["check_fn"]() for kw in ctx.tools.values())
     ctx.settings["paths"] = "~/todo"
     assert all(kw["check_fn"]() for kw in ctx.tools.values())
     ctx.settings["paths"] = [3]
     assert not any(kw["check_fn"]() for kw in ctx.tools.values())
-    assert "settings.paths" in json.loads(ctx.tools["todo_overview"]["handler"]({}))["error"]
+    assert "settings.paths" in json.loads(ctx.tools["todotxt_overview"]["handler"]({}))["error"]
     ctx.settings["paths"] = []
-    assert "no paths" in json.loads(ctx.tools["todo_list"]["handler"]({}))["error"]
+    assert "no paths" in json.loads(ctx.tools["todotxt_list"]["handler"]({}))["error"]
 
 
 # --- Reading, by the format's rules -----------------------------------------------------------------------
@@ -190,10 +190,10 @@ def test_long_lines_are_cut(todotxt, monkeypatch):
     assert task.description == "word word word w" and task.projects == []
 
 
-# --- todo_list --------------------------------------------------------------------------------------------
+# --- todotxt_list --------------------------------------------------------------------------------------------
 
 def test_open_tasks_by_priority_then_due_date(tools):
-    out = tools["todo_list"]()
+    out = tools["todotxt_list"]()
     assert out["files"] == [{"file": "done.txt", "open": 2, "done": 1}, {"file": "todo.txt", "open": 10, "done": 3}]
     assert (out["today"], out["total"]) == ("2026-12-23", 10)
     # Priority first, then due date; tasks alike keep the order of the files (done.txt sorts before todo.txt).
@@ -211,14 +211,14 @@ def test_open_tasks_by_priority_then_due_date(tools):
 
 
 def test_done_tasks_newest_first(tools):
-    out = tools["todo_list"](status="done")
+    out = tools["todotxt_list"](status="done")
     assert [(t["task"], t.get("completed")) for t in out["tasks"]] == [
         ("Review Tim's pull request +TodoTxtTouch @github", "2026-12-22"), ("pay gas bill pri:B +Bills due:2026-12-01", "2026-12-20"),
         ("Buy wrapping paper +Christmas", "2026-12-10"), ("pay water bill", None)]
     gas = out["tasks"][1]
     assert gas["done"] is True and gas["priority"] == "B" and gas["due"] == "2026-12-01"
     assert "due_in_days" not in gas and "overdue_days" not in gas
-    both = tools["todo_list"](status="all", limit=100)
+    both = tools["todotxt_list"](status="all", limit=100)
     assert both["total"] == 14 and [t.get("done", False) for t in both["tasks"]] == [False] * 10 + [True] * 4
 
 
@@ -234,18 +234,18 @@ def test_done_tasks_newest_first(tools):
     ({"project": "GarageSale", "context": "phone"}, [2]),
 ])
 def test_filters(tools, filters, lines):
-    assert [t["line"] for t in tools["todo_list"](limit=200, **filters)["tasks"]] == lines
+    assert [t["line"] for t in tools["todotxt_list"](limit=200, **filters)["tasks"]] == lines
 
 
 def test_pages(tools):
-    first = tools["todo_list"](limit=4)
-    rest = tools["todo_list"](limit=4, offset=8)
+    first = tools["todotxt_list"](limit=4)
+    rest = tools["todotxt_list"](limit=4, offset=8)
     assert first["next_offset"] == 4 and "next_offset" not in rest and len(rest["tasks"]) == 2
 
 
 def test_threshold_dates_unhide_tasks_once_reached(tools, tasks_module, monkeypatch):
     monkeypatch.setattr(tasks_module, "today", lambda: dt.date(2027, 3, 1))
-    assert [t["line"] for t in tools["todo_list"](project="travel")["tasks"]] == [5, 7]
+    assert [t["line"] for t in tools["todotxt_list"](project="travel")["tasks"]] == [5, 7]
 
 
 @pytest.mark.parametrize("args, message", [
@@ -256,13 +256,13 @@ def test_threshold_dates_unhide_tasks_once_reached(tools, tasks_module, monkeypa
     ({"file": "nope.txt"}, "no configured file"),
 ])
 def test_bad_arguments(tools, args, message):
-    assert message in tools["todo_list"](**args)["error"]
+    assert message in tools["todotxt_list"](**args)["error"]
 
 
-# --- todo_overview ----------------------------------------------------------------------------------------
+# --- todotxt_overview ----------------------------------------------------------------------------------------
 
 def test_overview(tools):
-    out = tools["todo_overview"]()
+    out = tools["todotxt_overview"]()
     del out["files"]
     assert out == {
         "today": "2026-12-23", "open": 10, "hidden": 2, "done": 4, "done_in_the_last_7_days": 2,
@@ -281,14 +281,14 @@ def test_overview_due_dates(plugin, tmp_path):
     days = [-1, 0, 1, 7, 8]
     text = "".join(f"task {d} due:{TODAY + dt.timedelta(days=d)}\n" for d in days)
     text += f"x {TODAY - dt.timedelta(days=6)} done six days ago\nx {TODAY - dt.timedelta(days=7)} done a week ago\n"
-    out = _tools(plugin, _write(tmp_path / "todo.txt", text))["todo_overview"]()
+    out = _tools(plugin, _write(tmp_path / "todo.txt", text))["todotxt_overview"]()
     assert (out["overdue"], out["due_today"], out["due_in_the_next_7_days"], out["done_in_the_last_7_days"]) == (1, 1, 2, 1)
 
 
 def test_overview_counts_a_name_once_per_task_and_caps_long_lists(plugin, tasks_module, tmp_path, monkeypatch):
     monkeypatch.setattr(tasks_module, "MAX_NAMES", 3)
     path = _write(tmp_path / "todo.txt", "a +p +p @c @c\n" + "".join(f"t +x{n} @y{n}\n" for n in range(5)))
-    out = _tools(plugin, path)["todo_overview"]()
+    out = _tools(plugin, path)["todotxt_overview"]()
     assert out["projects"]["p"] == {"open": 1, "done": 0} and out["contexts"]["c"] == 1
     assert len(out["projects"]) == 3 and out["projects_not_shown"] == 3 and out["contexts_not_shown"] == 3
 
@@ -307,13 +307,13 @@ def test_files_folders_names_and_links(plugin, tmp_path):
     explicit = _write(tmp_path / "lists/my-tasks.txt", "named in the settings")
     tools = _tools(plugin, tmp_path / "work", tmp_path / "home", explicit, tmp_path / "work/todo.txt",
                    tmp_path / "missing")
-    out = tools["todo_list"](limit=200)
+    out = tools["todotxt_list"](limit=200)
     assert [f["file"] for f in out["files"]] == ["todo.txt", "someday.todo.txt", "home/todo.txt", "sub/todo.txt",
                                                  "my-tasks.txt"]
     assert sorted(t["task"] for t in out["tasks"]) == ["deeper task", "home task", "later", "named in the settings",
                                                        "work task"]
     assert out["problems"] == [f"{tmp_path / 'missing'}: no such file or folder"]
-    assert [t["task"] for t in tools["todo_list"](file="home/todo.txt")["tasks"]] == ["home task"]
+    assert [t["task"] for t in tools["todotxt_list"](file="home/todo.txt")["tasks"]] == ["home task"]
 
 
 def test_repeated_names_in_one_folder_are_numbered(plugin, tasks_module, tmp_path):
@@ -324,7 +324,7 @@ def test_repeated_names_in_one_folder_are_numbered(plugin, tasks_module, tmp_pat
 
 
 def test_windows1252_files(plugin, tmp_path):
-    out = _tools(plugin, _write(tmp_path / "todo.txt", "caf\u00e9 \u20ac5".encode("cp1252")))["todo_list"](text="cafe")
+    out = _tools(plugin, _write(tmp_path / "todo.txt", "caf\u00e9 \u20ac5".encode("cp1252")))["todotxt_list"](text="cafe")
     assert out["files"] == [{"file": "todo.txt", "open": 1, "done": 0, "read_as": "windows-1252"}]
     assert out["tasks"][0]["task"] == "caf\u00e9 \u20ac5"
 
@@ -337,8 +337,8 @@ def test_reads_nothing_but_todo_files_and_writes_nothing(plugin, folder, monkeyp
     monkeypatch.setattr(socket, "socket", no_network)
     monkeypatch.setattr(socket, "create_connection", no_network)
     tools = _tools(plugin, folder)
-    assert tools["todo_list"](status="all")["total"] == 14
-    assert tools["todo_overview"]()["open"] == 10
+    assert tools["todotxt_list"](status="all")["total"] == 14
+    assert tools["todotxt_overview"]()["open"] == 10
     assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in folder.rglob("*")} == before
     assert sorted(p.name for p in folder.iterdir()) == ["done.txt", "notes.txt", "todo.txt"]
 
@@ -347,20 +347,20 @@ def test_large_files_and_totals_are_bounded(plugin, tasks_module, tmp_path, monk
     monkeypatch.setattr(tasks_module, "MAX_FILE_BYTES", 30)
     _write(tmp_path / "a/todo.txt", "small")
     _write(tmp_path / "b/todo.txt", "x" * 40)
-    out = _tools(plugin, tmp_path / "a", tmp_path / "b")["todo_list"]()
+    out = _tools(plugin, tmp_path / "a", tmp_path / "b")["todotxt_list"]()
     assert out["total"] == 1 and "larger than" in out["problems"][0]
     monkeypatch.setattr(tasks_module, "MAX_FILE_BYTES", 100)
     monkeypatch.setattr(tasks_module, "MAX_CALL_BYTES", 30)
-    out = _tools(plugin, tmp_path / "a", tmp_path / "b")["todo_list"]()
+    out = _tools(plugin, tmp_path / "a", tmp_path / "b")["todotxt_list"]()
     assert out["total"] == 1 and "in all" in out["problems"][0]
     monkeypatch.setattr(tasks_module, "MAX_FILES", 1)
-    out = _tools(plugin, tmp_path / "a", tmp_path / "b")["todo_list"]()
+    out = _tools(plugin, tmp_path / "a", tmp_path / "b")["todotxt_list"]()
     assert len(out["files"]) == 1 and "only the first 1 files" in out["problems"][0]
 
 
 def test_long_answers_are_shortened(plugin, tasks_module, tmp_path):
     path = _write(tmp_path / "todo.txt", "".join(f"(A) task {n} " + "word " * 300 + "\n" for n in range(200)))
-    out = _tools(plugin, path)["todo_list"](limit=200)
+    out = _tools(plugin, path)["todotxt_list"](limit=200)
     assert len(json.dumps(out, ensure_ascii=False)) <= tasks_module.MAX_RESULT and "shortened" in out
 
 
@@ -381,9 +381,9 @@ def test_hostile_files_stay_fast(plugin, tmp_path):
         _write(folder / name, text)
     tools = _tools(plugin, folder)
     start = time.monotonic()
-    found = tools["todo_list"](text="zzz", status="all")
-    listed = tools["todo_list"](limit=200, priority="A-Z", due_within=3660)
-    over = tools["todo_overview"]()
+    found = tools["todotxt_list"](text="zzz", status="all")
+    listed = tools["todotxt_list"](limit=200, priority="A-Z", due_within=3660)
+    over = tools["todotxt_overview"]()
     assert time.monotonic() - start < 60
     assert "error" not in found and "error" not in listed and "error" not in over
     assert len(over["files"]) == len(hostile) and len(over["projects"]) <= 200

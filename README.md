@@ -12,8 +12,8 @@ with the todo.txt project or any of the apps named here.
 
 | Tool | What it does |
 |---|---|
-| `todo_list` | Tasks by words, project (`+GarageSale`), context (`@phone`), priority or range of priorities (`A-C`), tag, and due date (due within so many days, overdue included); open, done or all. Open tasks come by priority, then due date; done tasks newest first. Each task has its file and line, priority, projects, contexts, creation, completion and due dates, days until or past due, and its other `key:value` tags. |
-| `todo_overview` | How many tasks are open and done, done in the last 7 days, overdue, due today and due in the next 7 days; open tasks by priority; every project with its open and done tasks and next due date; every context with its open tasks; the oldest open task. |
+| `todotxt_list` | Tasks by words, project (`+GarageSale`), context (`@phone`), priority or range of priorities (`A-C`), tag, and due date (due within so many days, overdue included); open, done or all. Open tasks come by priority, then due date; done tasks newest first. Each task has its file and line, priority, projects, contexts, creation, completion and due dates, days until or past due, and its other `key:value` tags. |
+| `todotxt_overview` | How many tasks are open and done, done in the last 7 days, overdue, due today and due in the next 7 days; open tasks by priority; every project with its open and done tasks and next due date; every context with its open tasks; the oldest open task. |
 
 Questions they answer: "What's on my list today?", "What's overdue?", "What are my phone calls?", "What is
 left for +GarageSale?", "What did I finish this week?"

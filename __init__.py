@@ -94,8 +94,8 @@ def register(ctx):
             return False
 
     for name, schema, work, description in (
-        ("todo_list", schemas.TODO_LIST, list_tasks, "List tasks in todo.txt files"),
-        ("todo_overview", schemas.TODO_OVERVIEW, overview, "Overview of todo.txt projects and due dates"),
+        ("todotxt_list", schemas.TODO_LIST, list_tasks, "List tasks in todo.txt files"),
+        ("todotxt_overview", schemas.TODO_OVERVIEW, overview, "Overview of todo.txt projects and due dates"),
     ):
         ctx.register_tool(name=name, toolset=TOOLSET, schema=schema, handler=handler(name, work),
                           check_fn=available, description=description)
